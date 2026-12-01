@@ -41,10 +41,9 @@
       overflow-x: hidden;
     }
 
-    /* Container Utama */
     .kiosk-wrapper {
       width: 100%;
-      max-width: 460px;
+      max-width: 480px;
       transition: max-width 0.3s ease;
     }
 
@@ -52,7 +51,7 @@
       display: none;
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 28px 24px;
       animation: fadeIn 0.25s ease;
     }
@@ -73,19 +72,62 @@
       }
     }
 
-    /* Tipografi */
+    /* Header & Status Pill */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
     .brand-tag {
       font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--accent-blue);
-      margin-bottom: 8px;
-      display: block;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+    }
+
+    .status-pill.ok .status-dot {
+      background: var(--accent-green);
+    }
+
+    .status-pill.ok {
+      color: #d1fae5;
+      border-color: rgba(0, 186, 104, 0.35);
+    }
+
+    .status-pill.err .status-dot {
+      background: var(--danger);
+    }
+
+    .status-pill.err {
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.4);
     }
 
     h1 {
-      font-size: 1.55rem;
+      font-size: 1.6rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       margin-bottom: 6px;
@@ -95,7 +137,7 @@
       font-size: 0.9rem;
       color: var(--text-secondary);
       line-height: 1.45;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
 
     /* Form Input */
@@ -106,7 +148,7 @@
 
     .field-label {
       display: block;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 600;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -136,7 +178,7 @@
       font-weight: 700;
     }
 
-    /* Segmented Radio Selector */
+    /* Segmented Selector */
     .segment-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -188,7 +230,7 @@
       color: var(--accent-blue);
     }
 
-    /* Tombol Utama */
+    /* Buttons */
     .btn {
       width: 100%;
       padding: 15px 20px;
@@ -230,7 +272,7 @@
       border: 1px solid var(--border-subtle);
     }
 
-    /* Layar Pemotretan (Studio Viewfinder) */
+    /* Studio Shoot Screen */
     .session-header {
       display: flex;
       align-items: center;
@@ -258,7 +300,7 @@
     }
 
     .pose-dot {
-      width: 24px;
+      width: 26px;
       height: 6px;
       border-radius: 99px;
       background: var(--border-subtle);
@@ -281,13 +323,14 @@
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--border-subtle);
-      margin-bottom: 20px;
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    #live-mirror,
+    #live-webcam,
+    #live-dslr,
     #pose-preview {
       width: 100%;
       height: 100%;
@@ -295,8 +338,13 @@
       display: block;
     }
 
-    #live-mirror {
+    #live-webcam {
       transform: scaleX(-1);
+    }
+
+    #live-dslr {
+      transform: translateZ(0);
+      will-change: transform;
     }
 
     #waiting-cam-text {
@@ -304,9 +352,9 @@
       color: var(--text-secondary);
       font-size: 0.85rem;
       letter-spacing: 0.02em;
+      z-index: 1;
     }
 
-    /* Garis bantu komposisi halus (Rule of Thirds) */
     .grid-guides {
       position: absolute;
       inset: 0;
@@ -315,20 +363,24 @@
         linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
       background-size: 33.33% 33.33%;
+      z-index: 2;
     }
 
     #countdown-overlay {
       position: absolute;
       inset: 0;
-      display: none;
+      display: flex;
+      opacity: 0;
+      pointer-events: none;
       align-items: center;
       justify-content: center;
-      background: rgba(0, 0, 0, 0.42);
+      background: rgba(0, 0, 0, 0.38);
       font-size: 6.5rem;
       font-weight: 800;
       color: #ffffff;
       letter-spacing: -0.04em;
       z-index: 4;
+      transition: opacity 0.12s ease;
     }
 
     #flash-overlay {
@@ -341,7 +393,46 @@
       z-index: 5;
     }
 
-    /* Tombol Rana Kamera (Shutter Button) */
+    /* Filmstrip Mini Thumbnails */
+    .filmstrip-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .thumb-slot {
+      aspect-ratio: 4 / 3;
+      background: var(--bg-base);
+      border: 1px dashed var(--border-subtle);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      position: relative;
+    }
+
+    .thumb-slot.active-slot {
+      border: 1px solid var(--accent-blue);
+      color: var(--accent-blue);
+    }
+
+    .thumb-slot.filled {
+      border: 1px solid var(--accent-green);
+    }
+
+    .thumb-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    /* Shutter Controls */
     .shutter-wrap {
       display: flex;
       flex-direction: column;
@@ -350,8 +441,8 @@
     }
 
     .shutter-btn {
-      width: 74px;
-      height: 74px;
+      width: 78px;
+      height: 78px;
       border-radius: 50%;
       background: transparent;
       border: 3px solid #ffffff;
@@ -399,7 +490,7 @@
       gap: 10px;
     }
 
-    /* Layar Proses / Loading */
+    /* Loading & Done */
     .loading-box {
       padding: 36px 12px;
       text-align: center;
@@ -421,7 +512,6 @@
       }
     }
 
-    /* Layar Selesai & Unduh */
     .done-layout {
       display: flex;
       flex-direction: column;
@@ -465,12 +555,12 @@
       margin-bottom: 16px;
       display: none;
       text-align: left;
+      line-height: 1.4;
     }
 
-    /* RESPONSIF LAYAR TABLET (768px ke atas) */
     @media (min-width: 768px) {
       .kiosk-wrapper {
-        max-width: 880px;
+        max-width: 900px;
       }
 
       .screen {
@@ -484,12 +574,12 @@
 
       .shoot-grid {
         display: grid;
-        grid-template-columns: 1.55fr 1fr;
+        grid-template-columns: 1.6fr 1fr;
         gap: 28px;
         align-items: center;
       }
 
-      .viewfinder {
+      .filmstrip-bar {
         margin-bottom: 0;
       }
 
@@ -524,7 +614,14 @@
 
     <!-- LAYAR 1: REGISTRASI SESI -->
     <div id="screen-start" class="screen active">
-      <span class="brand-tag">Self-Photo Studio</span>
+      <div class="top-bar">
+        <span class="brand-tag">Self-Photo Studio</span>
+        <div id="mode-badge" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="mode-badge-text">Memeriksa...</span>
+        </div>
+      </div>
+
       <h1>Mulai Sesi Foto</h1>
       <p class="subtitle">Masukkan kode akses dan nama Anda untuk memulai sesi pemotretan.</p>
 
@@ -585,17 +682,38 @@
       </div>
 
       <div class="shoot-grid">
-        <!-- Area Viewfinder / Hasil Jepretan -->
-        <div class="viewfinder">
-          <span id="waiting-cam-text">Menyiapkan tampilan kamera...</span>
-          <video id="live-mirror" autoplay playsinline muted></video>
-          <img id="pose-preview" src="" alt="Hasil Pose" style="display:none;" />
-          <div id="grid-guides" class="grid-guides"></div>
-          <div id="countdown-overlay">3</div>
-          <div id="flash-overlay"></div>
+        <div>
+          <div class="viewfinder">
+            <span id="waiting-cam-text">Menyiapkan kamera...</span>
+            <!-- Stream Webcam (Dev Mode) -->
+            <video id="live-webcam" autoplay playsinline muted style="display:none;"></video>
+            <!-- Stream DSLR (Production Mode) -->
+            <img id="live-dslr" alt="" style="display:none;" />
+            <!-- Preview Hasil Foto -->
+            <img id="pose-preview" alt="" style="display:none;" />
+
+            <div id="grid-guides" class="grid-guides"></div>
+            <div id="countdown-overlay">3</div>
+            <div id="flash-overlay"></div>
+          </div>
+
+          <!-- Filmstrip Thumbnail Progres 3 Pose -->
+          <div class="filmstrip-bar">
+            <div id="slot-0" class="thumb-slot active-slot">
+              <span id="slot-label-0">Pose 1</span>
+              <img id="thumb-0" alt="" />
+            </div>
+            <div id="slot-1" class="thumb-slot">
+              <span id="slot-label-1">Pose 2</span>
+              <img id="thumb-1" alt="" />
+            </div>
+            <div id="slot-2" class="thumb-slot">
+              <span id="slot-label-2">Pose 3</span>
+              <img id="thumb-2" alt="" />
+            </div>
+          </div>
         </div>
 
-        <!-- Area Kontrol Tombol -->
         <div class="shoot-controls">
           <div id="live-controls" class="shutter-wrap">
             <button id="btn-jepret" class="shutter-btn" aria-label="Ambil Foto">
@@ -633,7 +751,14 @@
 
     <!-- LAYAR 4: SELESAI & UNDUH QR -->
     <div id="screen-done" class="screen">
-      <span class="brand-tag" style="color: var(--accent-green);">Sesi Selesai</span>
+      <div class="top-bar">
+        <span class="brand-tag" style="color: var(--accent-green);">Sesi Selesai</span>
+        <div class="status-pill ok">
+          <span class="status-dot"></span>
+          <span id="auto-reset-label">Reset otomatis 45d</span>
+        </div>
+      </div>
+
       <h1>Foto Anda Sudah Siap</h1>
       <p class="subtitle" style="margin-bottom:0;">Pindai kode QR menggunakan kamera ponsel untuk mengunduh seluruh
         hasil foto.</p>
@@ -643,7 +768,7 @@
           <div id="qr-box"></div>
           <span class="qr-caption">Pindai untuk Unduh</span>
         </div>
-        <img id="final-strip" src="" alt="Hasil Cetakan Foto" />
+        <img id="final-strip" alt="" />
       </div>
 
       <button id="btn-new-session" class="btn btn-primary">Selesai & Mulai Sesi Baru</button>
@@ -653,12 +778,20 @@
 
   <script>
     const socket = io();
+    let isProductionMode = false;
     let currentPose = 0;
     const totalPoses = 3;
     let useTimerSeconds = 3;
-    let pc = null;
 
-    const liveVideo = document.getElementById('live-mirror');
+    // Variabel WebRTC (Dev Mode)
+    let pc = null;
+    // Variabel DSLR Polling (Production Mode)
+    let isLiveLoopRunning = false;
+    // Variabel Auto-Reset Done Screen
+    let autoResetInterval = null;
+
+    const liveWebcam = document.getElementById('live-webcam');
+    const liveDslr = document.getElementById('live-dslr');
     const posePreview = document.getElementById('pose-preview');
     const gridGuides = document.getElementById('grid-guides');
     const waitingText = document.getElementById('waiting-cam-text');
@@ -666,38 +799,73 @@
     const flashOverlay = document.getElementById('flash-overlay');
     const startError = document.getElementById('start-error');
 
-    function showScreen(id) {
-      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
-    }
+    // =====================================================================
+    // 1. CEK STATUS SISTEM & VALIDASI IP / KAMERA SAAT HALAMAN DIBUKA
+    // =====================================================================
+    async function checkSystemHealth() {
+      const badge = document.getElementById('mode-badge');
+      const badgeText = document.getElementById('mode-badge-text');
 
-    function updateDots() {
-      for (let i = 0; i < totalPoses; i++) {
-        const dot = document.getElementById(`dot-${i}`);
-        dot.className = 'pose-dot';
-        if (i < currentPose) dot.classList.add('done');
-        else if (i === currentPose) dot.classList.add('current');
+      try {
+        const res = await fetch('/api/system-status');
+        const status = await res.json();
+        isProductionMode = status.isProduction;
+
+        if (!status.isIpValid) {
+          badge.className = 'status-pill err';
+          badgeText.textContent = 'IP Tidak Cocok';
+          startError.textContent = `Alamat IP tidak sesuai. Buka kiosk menggunakan IP laptop: ${status.serverIps.join(' atau ')}`;
+          startError.style.display = 'block';
+          return false;
+        }
+
+        if (!isProductionMode) {
+          badge.className = 'status-pill ok';
+          badgeText.textContent = 'Dev • Webcam Laptop';
+          socket.emit('KIOSK_READY_FOR_STREAM');
+          return true;
+        } else {
+          if (status.ready) {
+            badge.className = 'status-pill ok';
+            badgeText.textContent = 'Pro • Canon DSLR Siap';
+            return true;
+          } else {
+            badge.className = 'status-pill err';
+            badgeText.textContent = 'DSLR Belum Siap';
+            startError.textContent = status.message;
+            startError.style.display = 'block';
+            return false;
+          }
+        }
+      } catch (err) {
+        badge.className = 'status-pill err';
+        badgeText.textContent = 'Server Terputus';
+        return false;
       }
     }
 
-    // Inisiasi stream kamera
     socket.on('connect', () => {
-      socket.emit('KIOSK_READY_FOR_STREAM');
+      checkSystemHealth();
     });
 
+    // =====================================================================
+    // 2. JALUR STREAM WEBRTC (IS_PRODUCTION = false)
+    // =====================================================================
     socket.on('WEBRTC_OFFER', async (offer) => {
+      if (isProductionMode) return;
       if (pc) pc.close();
       pc = new RTCPeerConnection({ iceServers: [] });
 
       pc.ontrack = (event) => {
         waitingText.style.display = 'none';
-        liveVideo.srcObject = event.streams[0];
+        liveWebcam.srcObject = event.streams[0];
+        if (posePreview.style.display === 'none') {
+          liveWebcam.style.display = 'block';
+        }
       };
 
       pc.onicecandidate = (e) => {
-        if (e.candidate) {
-          socket.emit('WEBRTC_ICE', e.candidate);
-        }
+        if (e.candidate) socket.emit('WEBRTC_ICE', e.candidate);
       };
 
       await pc.setRemoteDescription(new RTCSessionDescription(offer));
@@ -707,17 +875,94 @@
     });
 
     socket.on('WEBRTC_ICE', async (candidate) => {
-      if (pc) await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      if (!isProductionMode && pc) {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      }
     });
 
-    // 1. Mulai Sesi
-    document.getElementById('btn-mulai-sesi').addEventListener('click', () => {
+    // =====================================================================
+    // 3. JALUR STREAM DSLR FRAME (IS_PRODUCTION = true)
+    // =====================================================================
+    function startDslrLoop() {
+      if (!isProductionMode || isLiveLoopRunning) return;
+      isLiveLoopRunning = true;
+      fetchNextDslrFrame();
+    }
+
+    function stopDslrLoop() {
+      isLiveLoopRunning = false;
+    }
+
+    function fetchNextDslrFrame() {
+      if (!isLiveLoopRunning) return;
+      const loader = new Image();
+      loader.onload = () => {
+        if (!isLiveLoopRunning) return;
+        waitingText.style.display = 'none';
+        liveDslr.src = loader.src;
+        liveDslr.style.display = 'block';
+        setTimeout(fetchNextDslrFrame, 65);
+      };
+      loader.onerror = () => {
+        if (!isLiveLoopRunning) return;
+        setTimeout(fetchNextDslrFrame, 250);
+      };
+      loader.src = `/dslr-frame?t=${Date.now()}`;
+    }
+
+    // =====================================================================
+    // 4. NAVIGASI LAYAR & THUMBNAIL FILMSTRIP
+    // =====================================================================
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function updateProgressUI() {
+      for (let i = 0; i < totalPoses; i++) {
+        const dot = document.getElementById(`dot-${i}`);
+        const slot = document.getElementById(`slot-${i}`);
+        dot.className = 'pose-dot';
+        slot.classList.remove('active-slot');
+
+        if (i < currentPose) {
+          dot.classList.add('done');
+        } else if (i === currentPose) {
+          dot.classList.add('current');
+          slot.classList.add('active-slot');
+        }
+      }
+    }
+
+    function resetFilmstripThumbnails() {
+      for (let i = 0; i < totalPoses; i++) {
+        const slot = document.getElementById(`slot-${i}`);
+        const thumb = document.getElementById(`thumb-${i}`);
+        const label = document.getElementById(`slot-label-${i}`);
+        slot.className = i === 0 ? 'thumb-slot active-slot' : 'thumb-slot';
+        thumb.src = '';
+        thumb.style.display = 'none';
+        label.style.display = 'block';
+      }
+    }
+
+    // Tombol Mulai Sesi (Dengan validasi produksi otomatis)
+    document.getElementById('btn-mulai-sesi').addEventListener('click', async () => {
+      const btnMulai = document.getElementById('btn-mulai-sesi');
+      btnMulai.disabled = true;
       startError.style.display = 'none';
+
+      const isHealthy = await checkSystemHealth();
+      btnMulai.disabled = false;
+
+      if (!isHealthy) return;
+
       const kupon = document.getElementById('input-kupon').value.trim().toUpperCase() || 'SESI';
       const nama = document.getElementById('input-nama').value.trim() || 'Peserta';
       useTimerSeconds = parseInt(document.querySelector('input[name="timerMode"]:checked').value, 10);
 
       currentPose = 0;
+      resetFilmstripThumbnails();
       document.getElementById('participant-label').textContent = `${kupon} — ${nama}`;
       socket.emit('INIT_DUMMY_SESSION', { kupon, nama });
 
@@ -727,46 +972,81 @@
 
     function showLiveCamera() {
       document.getElementById('pose-title').textContent = `Pose ${currentPose + 1} dari ${totalPoses}`;
-      updateDots();
+      updateProgressUI();
 
-      liveVideo.style.display = 'block';
-      gridGuides.style.display = 'block';
       posePreview.style.display = 'none';
+      gridGuides.style.display = 'block';
+
+      if (!isProductionMode) {
+        liveDslr.style.display = 'none';
+        if (liveWebcam.srcObject) {
+          waitingText.style.display = 'none';
+          liveWebcam.style.display = 'block';
+        } else {
+          waitingText.textContent = 'Menghubungkan kamera laptop (buka camera.html)...';
+          waitingText.style.display = 'block';
+          socket.emit('KIOSK_READY_FOR_STREAM');
+        }
+      } else {
+        liveWebcam.style.display = 'none';
+        if (!liveDslr.src) {
+          waitingText.textContent = 'Menyiapkan kamera DSLR...';
+          waitingText.style.display = 'block';
+        } else {
+          liveDslr.style.display = 'block';
+        }
+        startDslrLoop();
+      }
 
       document.getElementById('live-controls').style.display = 'flex';
       document.getElementById('preview-controls').style.display = 'none';
-      countdownOverlay.style.display = 'none';
+      countdownOverlay.style.opacity = '0';
       document.getElementById('btn-jepret').disabled = false;
     }
 
-    // 2. Eksekusi Pemotretan
+    // Eksekusi Jepret
     document.getElementById('btn-jepret').addEventListener('click', async () => {
       const btn = document.getElementById('btn-jepret');
       btn.disabled = true;
 
       if (useTimerSeconds > 0) {
-        countdownOverlay.style.display = 'flex';
+        countdownOverlay.style.opacity = '1';
         for (let i = useTimerSeconds; i > 0; i--) {
           countdownOverlay.textContent = i;
           await new Promise(r => setTimeout(r, 1000));
         }
+        countdownOverlay.style.opacity = '0';
       }
 
-      countdownOverlay.style.display = 'none';
+      if (isProductionMode) stopDslrLoop();
+
       flashOverlay.style.opacity = '0.95';
       setTimeout(() => { flashOverlay.style.opacity = '0'; }, 180);
 
       socket.emit('TRIGGER_SHUTTER', currentPose);
     });
 
-    // 3. Tampilkan Hasil Pose
+    // Tampilkan Preview Hasil Pose & Isi Thumbnail Filmstrip
     socket.on('PREVIEW_READY', ({ poseIndex, base64Image }) => {
       if (poseIndex !== currentPose) return;
 
-      liveVideo.style.display = 'none';
+      stopDslrLoop();
+      liveWebcam.style.display = 'none';
+      liveDslr.style.display = 'none';
+      waitingText.style.display = 'none';
       gridGuides.style.display = 'none';
+
       posePreview.src = base64Image;
       posePreview.style.display = 'block';
+
+      // Masukkan ke kotak thumbnail filmstrip bawah
+      const slot = document.getElementById(`slot-${poseIndex}`);
+      const thumb = document.getElementById(`thumb-${poseIndex}`);
+      const label = document.getElementById(`slot-label-${poseIndex}`);
+      slot.classList.add('filled');
+      thumb.src = base64Image;
+      thumb.style.display = 'block';
+      label.style.display = 'none';
 
       document.getElementById('live-controls').style.display = 'none';
       document.getElementById('preview-controls').style.display = 'grid';
@@ -775,25 +1055,35 @@
       nextBtn.textContent = currentPose === totalPoses - 1 ? 'Selesaikan Sesi' : 'Lanjut Pose Berikutnya';
     });
 
-    document.getElementById('btn-retake').addEventListener('click', showLiveCamera);
+    document.getElementById('btn-retake').addEventListener('click', () => {
+      const slot = document.getElementById(`slot-${currentPose}`);
+      const thumb = document.getElementById(`thumb-${currentPose}`);
+      const label = document.getElementById(`slot-label-${currentPose}`);
+      slot.classList.remove('filled');
+      thumb.style.display = 'none';
+      label.style.display = 'block';
+      showLiveCamera();
+    });
 
     document.getElementById('btn-next').addEventListener('click', () => {
       if (currentPose < totalPoses - 1) {
         currentPose++;
         showLiveCamera();
       } else {
+        stopDslrLoop();
         document.getElementById('loading-text').textContent = 'Mohon tunggu sebentar, foto Anda sedang diproses...';
         showScreen('screen-loading');
         socket.emit('FINALIZE_AND_UPLOAD');
       }
     });
 
-    // 4. Status Pemrosesan & Layar Selesai
+    // Proses & Layar Selesai dengan Auto-Reset 45 Detik
     socket.on('UPLOAD_STATUS', () => {
       document.getElementById('loading-text').textContent = 'Menyiapkan tautan unduhan dan cetakan digital...';
     });
 
     socket.on('UPLOAD_ERROR', (msg) => {
+      stopDslrLoop();
       startError.textContent = 'Tidak dapat memproses sesi: ' + msg;
       startError.style.display = 'block';
       showScreen('screen-start');
@@ -812,16 +1102,37 @@
       });
       document.getElementById('final-strip').src = stripBase64;
       showScreen('screen-done');
+      startAutoResetTimer();
     });
 
-    document.getElementById('btn-new-session').addEventListener('click', () => {
+    function startAutoResetTimer() {
+      if (autoResetInterval) clearInterval(autoResetInterval);
+      let secondsLeft = 45;
+      const resetLabel = document.getElementById('auto-reset-label');
+      resetLabel.textContent = `Reset otomatis ${secondsLeft}d`;
+
+      autoResetInterval = setInterval(() => {
+        secondsLeft--;
+        if (secondsLeft <= 0) {
+          clearInterval(autoResetInterval);
+          resetToStartScreen();
+        } else {
+          resetLabel.textContent = `Reset otomatis ${secondsLeft}d`;
+        }
+      }, 1000);
+    }
+
+    function resetToStartScreen() {
+      if (autoResetInterval) clearInterval(autoResetInterval);
+      stopDslrLoop();
       document.getElementById('input-nama').value = '';
       startError.style.display = 'none';
+      checkSystemHealth();
       showScreen('screen-start');
-    });
+    }
+
+    document.getElementById('btn-new-session').addEventListener('click', resetToStartScreen);
   </script>
 </body>
 
 </html>
-
-
