@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MAKRAB HMIF 2026 // KIOSK LAUNCHER QR</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #000000;
+            --bg-panel: #0f0b1a;
+            --border-dim: #261e3d;
+            --text-main: #ffffff;
+            --text-muted: #9489b8;
+            --neon-yellow: #ffe52e;
+            --neon-orange: #ff6b00;
+            --neon-pink: #ff1e8e;
+            --neon-cyan: #00e5ff;
+            --font-pixel: 'Silkscreen', monospace;
+            --font-ui: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-ui);
+        }
+
+        body {
+            background-color: var(--bg-void);
+            color: var(--text-main);
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            position: relative;
+        }
+
+        .arcade-bg-grid {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(to right, rgba(168, 56, 255, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 229, 255, 0.08) 1px, transparent 1px);
+            background-size: 48px 48px;
+            z-index: 0;
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 520px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-dim);
+            border-radius: 18px;
+            padding: 32px 28px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 24px;
+            right: 24px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--neon-yellow), var(--neon-pink), var(--neon-cyan));
+            border-radius: 0 0 4px 4px;
+        }
+
+        .kicker {
+            font-family: var(--font-pixel);
+            font-size: 0.8rem;
+            color: var(--neon-cyan);
+            letter-spacing: 0.08em;
+        }
+
+        .title {
+            font-family: var(--font-pixel);
+            font-size: 1.4rem;
+            color: var(--neon-yellow);
+            line-height: 1.25;
+            margin-top: 6px;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .ip-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .ip-btn {
+            padding: 9px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border-dim);
+            background: var(--bg-void);
+            color: var(--text-muted);
+            font-family: var(--font-pixel);
+            font-size: 0.68rem;
+            cursor: pointer;
+        }
+
+        .ip-btn.active {
+            border-color: var(--neon-yellow);
+            color: var(--neon-yellow);
+            background: rgba(255, 229, 46, 0.08);
+        }
+
+        .qr-frame {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 14px;
+            border: 4px solid var(--neon-cyan);
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .qr-caption {
+            font-family: var(--font-pixel);
+            color: #000000;
+            font-size: 0.72rem;
+            margin-top: 12px;
+            letter-spacing: 0.06em;
+        }
+
+        .url-box {
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--bg-void);
+            border: 1px solid var(--border-dim);
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 0.92rem;
+            color: var(--neon-yellow);
+            word-break: break-all;
+        }
+
+        .btn-copy {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: var(--neon-yellow);
+            color: #000000;
+            font-family: var(--font-pixel);
+            font-size: 0.78rem;
+            cursor: pointer;
+            box-shadow: 0 4px 0 var(--neon-orange);
+        }
+
+        .btn-copy:active {
+            transform: translateY(2px);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="arcade-bg-grid"></div>
+
+    <div class="card">
+        <div>
+            <div class="kicker">MAKRAB HMIF 2026</div>
+            <h1 class="title">BUKA KIOSK DI TABLET</h1>
+        </div>
+
+        <p class="subtitle">
+            Scan kode QR di bawah memakai kamera tablet untuk langsung membuka layar Photobooth tanpa ketik alamat IP.
+        </p>
+
+        <div id="ip-tabs" class="ip-tabs"></div>
+
+        <div class="qr-frame">
+            <div id="qr-box"></div>
+            <span class="qr-caption">SCAN TO OPEN KIOSK</span>
+        </div>
+
+        <div id="url-display" class="url-box">Memuat alamat IP server...</div>
+
+        <button id="btn-copy" class="btn-copy">SALIN LINK KIOSK</button>
+    </div>
+
+    <script>
+        const qrBox = document.getElementById('qr-box');
+        const urlDisplay = document.getElementById('url-display');
+        const ipTabs = document.getElementById('ip-tabs');
+        const btnCopy = document.getElementById('btn-copy');
+
+        let currentUrl = '';
+
+        function renderKioskQR(ip) {
+            const port = window.location.port || '3000';
+            currentUrl = `http://${ip}:${port}/kiosk.html`;
+            urlDisplay.textContent = currentUrl;
+
+            qrBox.innerHTML = '';
+            new QRCode(qrBox, {
+                text: currentUrl,
+                width: 240,
+                height: 240,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        async function init() {
+            try {
+                const res = await fetch('/api/system-status');
+                const status = await res.json();
+                const ips = status.serverIps || [];
+
+                if (ips.length === 0) {
+                    renderKioskQR(window.location.hostname);
+                    return;
+                }
+
+                ipTabs.innerHTML = '';
+                ips.forEach((ip, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'ip-btn' + (index === 0 ? ' active' : '');
+                    btn.textContent = ip.startsWith('192.168.137.')
+                        ? `HOTSPOT (${ip})`
+                        : `WI-FI (${ip})`;
+
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.ip-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        renderKioskQR(ip);
+                    });
+
+                    ipTabs.appendChild(btn);
+                });
+
+                renderKioskQR(ips[0]);
+            } catch (err) {
+                renderKioskQR(window.location.hostname);
+            }
+        }
+
+        btnCopy.addEventListener('click', async () => {
+            if (!currentUrl) return;
+            await navigator.clipboard.writeText(currentUrl);
+            btnCopy.textContent = 'LINK TERSALIN!';
+            setTimeout(() => {
+                btnCopy.textContent = 'SALIN LINK KIOSK';
+            }, 1500);
+        });
+
+        init();
+    </script>
+</body>
+
+</html>

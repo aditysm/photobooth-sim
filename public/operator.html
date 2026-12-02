@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MAKRAB HMIF 2026 // OPERATOR & WAITING LIST</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #000000;
+            --bg-panel: #0f0b1a;
+            --bg-elevated: #171226;
+            --border-dim: #261e3d;
+            --text-main: #ffffff;
+            --text-muted: #9489b8;
+
+            --neon-yellow: #ffe52e;
+            --neon-orange: #ff6b00;
+            --neon-pink: #ff1e8e;
+            --neon-cyan: #00e5ff;
+            --neon-green: #00f59b;
+            --danger: #ff3355;
+
+            --font-pixel: 'Silkscreen', monospace;
+            --font-ui: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-ui);
+        }
+
+        body {
+            background-color: var(--bg-void);
+            color: var(--text-main);
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            position: relative;
+        }
+
+        .arcade-bg-grid {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(to right, rgba(168, 56, 255, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 229, 255, 0.08) 1px, transparent 1px);
+            background-size: 48px 48px;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1120px;
+            margin: auto;
+        }
+
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border-dim);
+            margin-bottom: 22px;
+        }
+
+        .brand-title {
+            font-family: var(--font-pixel);
+            font-size: 1.15rem;
+            color: var(--neon-yellow);
+            letter-spacing: 0.05em;
+        }
+
+        .brand-sub {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .topbar-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .conn-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 13px;
+            border-radius: 8px;
+            background: var(--bg-panel);
+            border: 1px solid rgba(0, 245, 155, 0.35);
+            color: var(--neon-green);
+            font-family: var(--font-pixel);
+            font-size: 0.68rem;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--neon-green);
+            box-shadow: 0 0 8px var(--neon-green);
+        }
+
+        .layout-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 22px;
+            align-items: stretch;
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-dim);
+            border-radius: 16px;
+            padding: 24px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 20px;
+            right: 20px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--neon-yellow), var(--neon-pink), var(--neon-cyan));
+            border-radius: 0 0 4px 4px;
+        }
+
+        .panel-title {
+            font-family: var(--font-pixel);
+            font-size: 0.85rem;
+            color: var(--neon-cyan);
+            margin-bottom: 16px;
+            letter-spacing: 0.05em;
+        }
+
+        .field-group {
+            margin-bottom: 16px;
+        }
+
+        .field-label {
+            display: block;
+            font-family: var(--font-pixel);
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            letter-spacing: 0.05em;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 13px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-dim);
+            background: var(--bg-void);
+            color: var(--text-main);
+            font-size: 0.98rem;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--neon-cyan);
+        }
+
+        input.code-input {
+            font-family: var(--font-pixel);
+            font-size: 1.15rem;
+            color: var(--neon-yellow);
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+        }
+
+        /* INPUT DENGAN ICON SEARCH DI SEBELAH KIRI */
+        .search-input-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 190px;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-input-wrap svg {
+            position: absolute;
+            left: 12px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .search-input-wrap input[type="text"] {
+            padding-left: 36px;
+        }
+
+        /* KARTU HASIL LOOKUP KUPON OTOMATIS */
+        .lookup-card {
+            background: var(--bg-void);
+            border: 1px solid var(--border-dim);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .lookup-card.state-ok {
+            border-color: rgba(0, 245, 155, 0.45);
+            background: rgba(0, 245, 155, 0.04);
+        }
+
+        .lookup-card.state-err {
+            border-color: rgba(255, 51, 85, 0.5);
+            background: rgba(255, 51, 85, 0.06);
+        }
+
+        .lookup-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .lookup-key {
+            font-family: var(--font-pixel);
+            font-size: 0.64rem;
+            color: var(--text-muted);
+        }
+
+        .lookup-val {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-align: right;
+        }
+
+        .lookup-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-family: var(--font-pixel);
+            font-size: 0.64rem;
+            padding: 4px 9px;
+            border-radius: 6px;
+        }
+
+        .lbadge-idle {
+            background: rgba(148, 137, 184, 0.16);
+            color: var(--text-muted);
+        }
+
+        .lbadge-ok {
+            background: rgba(0, 245, 155, 0.18);
+            color: var(--neon-green);
+        }
+
+        .lbadge-err {
+            background: rgba(255, 51, 85, 0.2);
+            color: #ff8599;
+        }
+
+        .lbadge-wait {
+            background: rgba(255, 229, 46, 0.18);
+            color: var(--neon-yellow);
+        }
+
+        .btn {
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: none;
+            font-family: var(--font-pixel);
+            font-size: 0.72rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.1s ease, opacity 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            width: 100%;
+            margin-top: auto;
+            background: var(--neon-yellow);
+            color: #000000;
+            box-shadow: 0 3px 0 var(--neon-orange);
+        }
+
+        .btn-text-link {
+            width: 100%;
+            margin-top: 12px;
+            padding: 9px 10px;
+            background: transparent;
+            border: none;
+            color: var(--neon-cyan);
+            font-family: var(--font-pixel);
+            font-size: 0.65rem;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+            opacity: 0.88;
+            transition: opacity 0.15s ease, color 0.15s ease;
+        }
+
+        .btn-text-link:hover {
+            opacity: 1;
+            color: var(--neon-yellow);
+        }
+
+        .btn-cyan {
+            background: var(--neon-cyan);
+            color: #000000;
+        }
+
+        .btn-green {
+            background: var(--neon-green);
+            color: #000000;
+        }
+
+        .btn-ghost {
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            border: 1px solid var(--border-dim);
+        }
+
+        .btn-ghost:hover:not(:disabled) {
+            border-color: var(--neon-cyan);
+        }
+
+        .btn-danger {
+            background: rgba(255, 51, 85, 0.14);
+            color: #ff8599;
+            border: 1px solid var(--danger);
+        }
+
+        .btn-danger-solid {
+            background: var(--danger);
+            color: #ffffff;
+        }
+
+        @keyframes spinIcon {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .spinning svg {
+            animation: spinIcon 0.75s linear infinite;
+        }
+
+        .toolbar-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+            align-items: center;
+        }
+
+        .filter-pills {
+            display: flex;
+            gap: 6px;
+        }
+
+        .pill-btn {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-dim);
+            background: var(--bg-void);
+            color: var(--text-muted);
+            font-family: var(--font-pixel);
+            font-size: 0.65rem;
+            cursor: pointer;
+        }
+
+        .pill-btn.active {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+            background: rgba(0, 229, 255, 0.08);
+        }
+
+        /* TINGGI LIST DIKUNCI AGAR TIDAK BERUBAH SAAT PINDAH FILTER */
+        .session-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            height: 360px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .empty-state {
+            margin: auto;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .session-card {
+            background: var(--bg-void);
+            border: 1px solid var(--border-dim);
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+            transition: border-color 0.15s;
+        }
+
+        .session-card.status-DONE {
+            border-color: rgba(0, 245, 155, 0.35);
+            cursor: pointer;
+        }
+
+        .session-card.status-DONE:hover {
+            border-color: var(--neon-green);
+            background: rgba(0, 245, 155, 0.04);
+        }
+
+        .session-card.status-ACTIVE {
+            border-color: var(--neon-yellow);
+            background: rgba(255, 229, 46, 0.05);
+        }
+
+        .session-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .session-top {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .code-tag {
+            font-family: var(--font-pixel);
+            font-size: 0.86rem;
+            color: var(--neon-yellow);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-family: var(--font-pixel);
+            font-size: 0.6rem;
+            padding: 4px 8px;
+            border-radius: 5px;
+        }
+
+        .badge-WAITING {
+            background: rgba(148, 137, 184, 0.16);
+            color: var(--text-muted);
+        }
+
+        .badge-ACTIVE {
+            background: rgba(255, 229, 46, 0.2);
+            color: var(--neon-yellow);
+        }
+
+        .badge-DONE {
+            background: rgba(0, 245, 155, 0.18);
+            color: var(--neon-green);
+        }
+
+        .session-name {
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .session-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* MODAL & OVERLAY */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(6px);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-backdrop.active {
+            display: flex;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-panel);
+            border: 1px solid var(--neon-cyan);
+            border-radius: 18px;
+            padding: 28px 24px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .modal-card.search-modal-card {
+            max-width: 560px;
+            text-align: left;
+            align-items: stretch;
+        }
+
+        .modal-card.danger-border {
+            border-color: var(--danger);
+        }
+
+        .qr-white-box {
+            background: #ffffff;
+            padding: 18px;
+            border-radius: 14px;
+            border: 4px solid var(--neon-green);
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .qr-caption {
+            font-family: var(--font-pixel);
+            color: #000000;
+            font-size: 0.72rem;
+            margin-top: 10px;
+        }
+
+        .name-search-results {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            height: 320px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .coupon-pick-card {
+            background: var(--bg-void);
+            border: 1px solid var(--border-dim);
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+            transition: border-color 0.15s, background 0.15s, transform 0.1s;
+        }
+
+        .coupon-pick-card.available {
+            border-color: rgba(0, 245, 155, 0.35);
+            cursor: pointer;
+        }
+
+        .coupon-pick-card.available:hover {
+            border-color: var(--neon-yellow);
+            background: rgba(255, 229, 46, 0.06);
+        }
+
+        .coupon-pick-card.unavailable {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 900px) {
+            .layout-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="arcade-bg-grid"></div>
+
+    <div class="container">
+        <header class="topbar">
+            <div>
+                <div class="brand-title">MAKRAB HMIF 2026 // OPERATOR DESK</div>
+                <div class="brand-sub">Ketik kode kupon untuk mengambil data peserta otomatis, atur antrean, & cek QR
+                    Google Drive.</div>
+            </div>
+            <div class="topbar-controls">
+                <!-- 1 TOMBOL TUNGGAL DENGAN ICON REFRESH DI SAMPING KIRI TEKS -->
+                <button id="btn-sync-gdrive" class="btn btn-ghost">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                        <path d="M16 16h5v5" />
+                    </svg>
+                    <span id="sync-btn-label">SYNC GDRIVE</span>
+                </button>
+
+                <div class="conn-badge">
+                    <span class="dot"></span>
+                    <span id="conn-text">TERHUBUNG KE SERVER</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="layout-grid">
+            <!-- PANEL KIRI: INPUT KODE KUPON -->
+            <div class="panel">
+                <div class="panel-title">INPUT KODE KUPON</div>
+
+                <div class="field-group">
+                    <label class="field-label" for="val-kupon">KODE KUPON (TEKAN ENTER UNTUK TAMBAH)</label>
+                    <input type="text" id="val-kupon" class="code-input" placeholder="PB-XXXX" autocomplete="off"
+                        autofocus />
+                </div>
+
+                <!-- KARTU DATA OTOMATIS DARI COUPONS.JSON -->
+                <div id="lookup-card" class="lookup-card">
+                    <div class="lookup-row">
+                        <span class="lookup-key">KODE</span>
+                        <span id="res-kupon" class="lookup-val"
+                            style="font-family:var(--font-pixel); color:var(--neon-yellow);">-</span>
+                    </div>
+                    <div class="lookup-row">
+                        <span class="lookup-key">NAMA PESERTA</span>
+                        <span id="res-nama" class="lookup-val">-</span>
+                    </div>
+                    <div class="lookup-row">
+                        <span class="lookup-key">STATUS</span>
+                        <span id="res-status" class="lookup-badge lbadge-idle">MENUNGGU INPUT</span>
+                    </div>
+                </div>
+
+                <button id="btn-add-waiting" class="btn btn-primary" disabled>+ MASUKKAN KE WAITING LIST</button>
+
+                <button type="button" id="btn-open-name-search" class="btn-text-link">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    CARI KODE BERDASARKAN NAMA
+                </button>
+            </div>
+
+            <!-- PANEL KANAN: WAITING LIST & ARSIP QR GDRIVE -->
+            <div class="panel">
+                <div class="panel-title">WAITING LIST & RIWAYAT SESI</div>
+
+                <div class="toolbar-row">
+                    <div class="filter-pills">
+                        <button class="pill-btn active" data-filter="ALL">SEMUA</button>
+                        <button class="pill-btn" data-filter="WAITING">ANTREAN</button>
+                        <button class="pill-btn" data-filter="DONE">SELESAI (QR)</button>
+                    </div>
+                    <div class="search-input-wrap">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8" />
+                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        </svg>
+                        <input type="text" id="search-session" placeholder="Cari kode kupon atau nama..."
+                            style="padding-top:9px; padding-bottom:9px; font-size:0.86rem;" />
+                    </div>
+                </div>
+
+                <div id="session-list" class="session-list">
+                    <div class="empty-state">Belum ada data sesi pada filter ini.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CARI KUPON BERDASARKAN NAMA -->
+    <div id="search-name-modal" class="modal-backdrop">
+        <div class="modal-card search-modal-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="font-family:var(--font-pixel); font-size:0.8rem; color:var(--neon-cyan);">
+                    CARI KUPON BERDASARKAN NAMA
+                </div>
+                <span style="font-family:var(--font-pixel); font-size:0.62rem; color:var(--text-muted);">
+                    [ESC] TUTUP
+                </span>
+            </div>
+
+            <div class="search-input-wrap" style="flex:none;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="text" id="name-search-input" placeholder="Ketik nama peserta atau kelompok..."
+                    autocomplete="off" />
+            </div>
+
+            <div id="name-search-results" class="name-search-results"></div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:4px;">
+                <span style="font-size:0.78rem; color:var(--text-muted);">
+                    Klik kartu berstatus <strong style="color:var(--neon-green);">TERSEDIA</strong> untuk mengisi kode
+                    ke input.
+                </span>
+                <button id="btn-close-name-search" class="btn btn-ghost" style="padding:10px 16px;">
+                    TUTUP
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TAMPIL QR CODE GOOGLE DRIVE -->
+    <div id="qr-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div style="font-family:var(--font-pixel); font-size:0.75rem; color:var(--neon-cyan);">
+                ARSIP FOTO GOOGLE DRIVE
+            </div>
+            <h2 id="modal-kupon" style="font-family:var(--font-pixel); font-size:1.4rem; color:var(--neon-yellow);">
+                PB-001
+            </h2>
+            <p id="modal-nama" style="font-size:1rem; font-weight:600; color:#ffffff;">
+                Nama Peserta
+            </p>
+
+            <div class="qr-white-box">
+                <div id="modal-qr-box"></div>
+                <span class="qr-caption">SCAN TO DOWNLOAD</span>
+            </div>
+
+            <p style="font-size:0.82rem; color:var(--text-muted); line-height:1.4;">
+                Arahkan kamera HP peserta ke QR di atas untuk membuka folder Google Drive hasil foto mereka.
+            </p>
+
+            <div style="display:flex; gap:10px; width:100%;">
+                <a id="modal-open-link" href="#" target="_blank" class="btn btn-cyan"
+                    style="flex:1; text-decoration:none;">
+                    BUKA LINK
+                </a>
+                <button id="btn-close-modal" class="btn btn-ghost" style="flex:1;">
+                    TUTUP
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS ANTREAN -->
+    <div id="confirm-delete-modal" class="modal-backdrop">
+        <div class="modal-card danger-border">
+            <div style="font-family:var(--font-pixel); font-size:0.75rem; color:var(--danger);">
+                KONFIRMASI HAPUS ANTREAN
+            </div>
+            <h2 id="del-modal-kupon"
+                style="font-family:var(--font-pixel); font-size:1.35rem; color:var(--neon-yellow);">
+                PB-001
+            </h2>
+            <p id="del-modal-nama" style="font-size:1rem; font-weight:600; color:#ffffff;">
+                Nama Peserta
+            </p>
+            <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.45;">
+                Hapus peserta ini dari daftar tunggu? Kupon tetap berstatus tersedia dan bisa diinput kembali nanti.
+            </p>
+
+            <div style="display:flex; gap:10px; width:100%; margin-top:4px;">
+                <button id="btn-cancel-delete" class="btn btn-ghost" style="flex:1;">
+                    BATAL
+                </button>
+                <button id="btn-confirm-delete" class="btn btn-danger-solid" style="flex:1;">
+                    YA, HAPUS
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let couponsData = [];
+        let historyData = [];
+        let activeFilter = 'ALL';
+        let currentValidatedCoupon = null;
+        let pendingDeleteItem = null;
+
+        // SVG Icons untuk Status
+        const ICON_CHECK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+        const ICON_CLOCK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+        const ICON_CAM = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
+        const ICON_X = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+
+        const valKuponInput = document.getElementById('val-kupon');
+        const lookupCard = document.getElementById('lookup-card');
+        const resKupon = document.getElementById('res-kupon');
+        const resNama = document.getElementById('res-nama');
+        const resStatus = document.getElementById('res-status');
+        const btnAddWaiting = document.getElementById('btn-add-waiting');
+
+        const qrModal = document.getElementById('qr-modal');
+        const deleteModal = document.getElementById('confirm-delete-modal');
+        const nameSearchModal = document.getElementById('search-name-modal');
+        const nameSearchInput = document.getElementById('name-search-input');
+        const nameSearchResults = document.getElementById('name-search-results');
+
+        function resetLookupCard() {
+            currentValidatedCoupon = null;
+            lookupCard.className = 'lookup-card';
+            resKupon.textContent = '-';
+            resNama.textContent = '-';
+            resStatus.className = 'lookup-badge lbadge-idle';
+            resStatus.textContent = 'MENUNGGU INPUT';
+            btnAddWaiting.disabled = true;
+        }
+
+        function performLocalLookup() {
+            const code = valKuponInput.value.trim().toUpperCase();
+            if (!code) {
+                resetLookupCard();
+                return;
+            }
+
+            if (code === 'ADMIN' || code === 'PANITIA') {
+                currentValidatedCoupon = { kupon: code, nama: 'Panitia Makrab' };
+                lookupCard.className = 'lookup-card state-ok';
+                resKupon.textContent = code;
+                resNama.textContent = 'Panitia Makrab';
+                resStatus.className = 'lookup-badge lbadge-ok';
+                resStatus.innerHTML = `${ICON_CHECK} AKSES PANITIA`;
+                btnAddWaiting.disabled = false;
+                return;
+            }
+
+            const found = couponsData.find(c => c.kupon === code);
+            if (!found) {
+                currentValidatedCoupon = null;
+                lookupCard.className = 'lookup-card state-err';
+                resKupon.textContent = code;
+                resNama.textContent = 'Tidak terdaftar';
+                resStatus.className = 'lookup-badge lbadge-err';
+                resStatus.innerHTML = `${ICON_X} TIDAK VALID`;
+                btnAddWaiting.disabled = true;
+                return;
+            }
+
+            resKupon.textContent = found.kupon;
+            resNama.textContent = found.nama || '(Tanpa Nama)';
+
+            // Status TERPAKAI hanya jika QR Code sudah selesai disimpan & ditampilkan
+            if (found.used) {
+                currentValidatedCoupon = null;
+                lookupCard.className = 'lookup-card state-err';
+                resStatus.className = 'lookup-badge lbadge-err';
+                resStatus.innerHTML = `${ICON_CHECK} TERPAKAI`;
+                btnAddWaiting.disabled = true;
+                return;
+            }
+
+            // Status SEDANG DIPAKAI jika sudah berada di Waiting List atau terhenti di tengah jalan
+            const inProgress = historyData.find(
+                h => h.kupon === code && (h.status === 'WAITING' || h.status === 'ACTIVE')
+            );
+            if (inProgress) {
+                currentValidatedCoupon = null;
+                lookupCard.className = 'lookup-card state-err';
+                resStatus.className = 'lookup-badge lbadge-wait';
+                resStatus.innerHTML = `${ICON_CLOCK} SEDANG DIPAKAI`;
+                btnAddWaiting.disabled = true;
+                return;
+            }
+
+            currentValidatedCoupon = found;
+            lookupCard.className = 'lookup-card state-ok';
+            resStatus.className = 'lookup-badge lbadge-ok';
+            resStatus.innerHTML = `${ICON_CHECK} TERSEDIA`;
+            btnAddWaiting.disabled = false;
+        }
+
+        async function fetchOperatorData() {
+            try {
+                const res = await fetch('/api/operator-data');
+                const data = await res.json();
+                couponsData = data.coupons || [];
+                historyData = data.history || [];
+                performLocalLookup();
+                renderHistoryList();
+                if (nameSearchModal.classList.contains('active')) {
+                    renderNameSearchResults();
+                }
+            } catch (err) {
+                console.error('Gagal mengambil data operator:', err);
+            }
+        }
+
+        socket.on('connect', () => {
+            document.getElementById('conn-text').textContent = 'TERHUBUNG KE SERVER';
+            fetchOperatorData();
+        });
+
+        socket.on('disconnect', () => {
+            document.getElementById('conn-text').textContent = 'KONEKSI TERPUTUS';
+        });
+
+        socket.on('OPERATOR_STATE_UPDATED', ({ coupons, history }) => {
+            couponsData = coupons || [];
+            historyData = history || [];
+            performLocalLookup();
+            renderHistoryList();
+            if (nameSearchModal.classList.contains('active')) {
+                renderNameSearchResults();
+            }
+        });
+
+        valKuponInput.addEventListener('input', performLocalLookup);
+
+        valKuponInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !btnAddWaiting.disabled) {
+                e.preventDefault();
+                btnAddWaiting.click();
+            }
+        });
+
+        btnAddWaiting.addEventListener('click', async () => {
+            if (!currentValidatedCoupon) return;
+
+            btnAddWaiting.disabled = true;
+            const kupon = currentValidatedCoupon.kupon;
+
+            try {
+                const addRes = await fetch('/api/waiting-list/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ kupon })
+                });
+                const addData = await addRes.json();
+
+                if (addData.status === 'success') {
+                    valKuponInput.value = '';
+                    resetLookupCard();
+                    valKuponInput.focus();
+                } else {
+                    lookupCard.className = 'lookup-card state-err';
+                    resStatus.className = 'lookup-badge lbadge-err';
+                    resStatus.textContent = addData.message || 'GAGAL';
+                }
+            } catch (err) {
+                alert('Gagal terhubung ke server: ' + err.message);
+            }
+        });
+
+        function renderHistoryList() {
+            const listEl = document.getElementById('session-list');
+            const keyword = document.getElementById('search-session').value.trim().toLowerCase();
+            listEl.innerHTML = '';
+
+            const filtered = historyData.filter(item => {
+                if (activeFilter === 'WAITING' && item.status === 'DONE') return false;
+                if (activeFilter === 'DONE' && item.status !== 'DONE') return false;
+                if (keyword) {
+                    const matchKupon = (item.kupon || '').toLowerCase().includes(keyword);
+                    const matchNama = (item.nama || '').toLowerCase().includes(keyword);
+                    return matchKupon || matchNama;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="empty-state">Belum ada data sesi pada filter ini.</div>`;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = `session-card status-${item.status}`;
+                const isDone = item.status === 'DONE';
+
+                const badgeContent = isDone
+                    ? `${ICON_CHECK} SELESAI • GDRIVE`
+                    : item.status === 'ACTIVE'
+                        ? `${ICON_CAM} SEDANG DIPAKAI`
+                        : `${ICON_CLOCK} MENUNGGU`;
+
+                card.innerHTML = `
+          <div class="session-info">
+            <div class="session-top">
+              <span class="code-tag">${item.kupon}</span>
+              <span class="status-badge badge-${item.status}">${badgeContent}</span>
+            </div>
+            <div class="session-name">${item.nama}</div>
+          </div>
+          <div class="session-actions">
+            ${isDone && item.folderUrl
+                        ? `<button class="btn btn-green" data-action="qr">TAMPILKAN QR</button>`
+                        : `<button class="btn btn-cyan" data-action="dispatch">PANGGIL KE TABLET</button>
+                 <button class="btn btn-danger" style="padding:10px 12px;" data-action="delete" title="Hapus dari Waiting List">✕</button>`
+                    }
+          </div>
+        `;
+
+                card.addEventListener('click', async (e) => {
+                    const action = e.target.dataset.action;
+
+                    if (action === 'delete') {
+                        e.stopPropagation();
+                        openDeleteConfirmModal(item);
+                        return;
+                    }
+
+                    if (action === 'dispatch') {
+                        e.stopPropagation();
+                        await fetch(`/api/waiting-list/dispatch/${item.id}`, { method: 'POST' });
+                        return;
+                    }
+
+                    if (isDone && item.folderUrl) {
+                        openQrModal(item);
+                    }
+                });
+
+                listEl.appendChild(card);
+            });
+        }
+
+        // =========================================================================
+        // OVERLAY CARI BERDASARKAN NAMA (HANYA MENGISI INPUT KUPON)
+        // =========================================================================
+        function openNameSearchModal() {
+            nameSearchInput.value = '';
+            renderNameSearchResults();
+            nameSearchModal.classList.add('active');
+            setTimeout(() => nameSearchInput.focus(), 40);
+        }
+
+        function closeNameSearchModal() {
+            nameSearchModal.classList.remove('active');
+            valKuponInput.focus();
+        }
+
+        function renderNameSearchResults() {
+            const q = nameSearchInput.value.trim().toLowerCase();
+            nameSearchResults.innerHTML = '';
+
+            const matches = couponsData.filter(c => {
+                if (!q) return true;
+                const nama = (c.nama || '').toLowerCase();
+                const kupon = (c.kupon || '').toLowerCase();
+                return nama.includes(q) || kupon.includes(q);
+            });
+
+            if (matches.length === 0) {
+                nameSearchResults.innerHTML = `<div class="empty-state">Tidak ada peserta dengan kata kunci tersebut.</div>`;
+                return;
+            }
+
+            matches.forEach(c => {
+                const inProgress = historyData.some(
+                    h => h.kupon === c.kupon && (h.status === 'WAITING' || h.status === 'ACTIVE')
+                );
+                const isAvailable = !c.used && !inProgress;
+
+                let badgeClass = 'lbadge-ok';
+                let badgeContent = `${ICON_CHECK} TERSEDIA`;
+                if (c.used) {
+                    badgeClass = 'lbadge-err';
+                    badgeContent = `${ICON_CHECK} TERPAKAI`;
+                } else if (inProgress) {
+                    badgeClass = 'lbadge-wait';
+                    badgeContent = `${ICON_CLOCK} SEDANG DIPAKAI`;
+                }
+
+                const itemEl = document.createElement('div');
+                itemEl.className = `coupon-pick-card ${isAvailable ? 'available' : 'unavailable'}`;
+                itemEl.innerHTML = `
+          <div>
+            <div style="font-family:var(--font-pixel); font-size:0.82rem; color:var(--neon-yellow);">
+              ${c.kupon}
+            </div>
+            <div style="font-size:0.95rem; font-weight:600; color:var(--text-main); margin-top:3px;">
+              ${c.nama || '(Tanpa Nama)'}
+            </div>
+          </div>
+          <span class="lookup-badge ${badgeClass}">${badgeContent}</span>
+        `;
+
+                if (isAvailable) {
+                    itemEl.addEventListener('click', () => {
+                        valKuponInput.value = c.kupon;
+                        performLocalLookup();
+                        closeNameSearchModal();
+                    });
+                }
+
+                nameSearchResults.appendChild(itemEl);
+            });
+        }
+
+        document.getElementById('btn-open-name-search').addEventListener('click', openNameSearchModal);
+        document.getElementById('btn-close-name-search').addEventListener('click', closeNameSearchModal);
+        nameSearchInput.addEventListener('input', renderNameSearchResults);
+        nameSearchModal.addEventListener('click', (e) => {
+            if (e.target === nameSearchModal) closeNameSearchModal();
+        });
+
+        // =========================================================================
+        // MODAL KONFIRMASI HAPUS ANTREAN
+        // =========================================================================
+        function openDeleteConfirmModal(item) {
+            pendingDeleteItem = item;
+            document.getElementById('del-modal-kupon').textContent = item.kupon;
+            document.getElementById('del-modal-nama').textContent = item.nama;
+            deleteModal.classList.add('active');
+        }
+
+        function closeDeleteConfirmModal() {
+            pendingDeleteItem = null;
+            deleteModal.classList.remove('active');
+        }
+
+        async function confirmDeleteAction() {
+            if (!pendingDeleteItem) return;
+            const targetId = pendingDeleteItem.id;
+            closeDeleteConfirmModal();
+            await fetch(`/api/waiting-list/${targetId}`, { method: 'DELETE' });
+        }
+
+        document.getElementById('btn-cancel-delete').addEventListener('click', closeDeleteConfirmModal);
+        document.getElementById('btn-confirm-delete').addEventListener('click', confirmDeleteAction);
+        deleteModal.addEventListener('click', (e) => {
+            if (e.target === deleteModal) closeDeleteConfirmModal();
+        });
+
+        // =========================================================================
+        // MODAL QR GOOGLE DRIVE
+        // =========================================================================
+        function openQrModal(item) {
+            document.getElementById('modal-kupon').textContent = item.kupon;
+            document.getElementById('modal-nama').textContent = item.nama;
+            document.getElementById('modal-open-link').href = item.folderUrl;
+
+            const box = document.getElementById('modal-qr-box');
+            box.innerHTML = '';
+            new QRCode(box, {
+                text: item.folderUrl,
+                width: 220,
+                height: 220,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+
+            qrModal.classList.add('active');
+        }
+
+        function closeQrModal() {
+            qrModal.classList.remove('active');
+        }
+
+        document.getElementById('btn-close-modal').addEventListener('click', closeQrModal);
+        qrModal.addEventListener('click', (e) => {
+            if (e.target === qrModal) closeQrModal();
+        });
+
+        // =========================================================================
+        // GLOBAL KEYBOARD LISTENER (ESC & ENTER UNTUK MENUTUP / EKSEKUSI OVERLAY)
+        // =========================================================================
+        document.addEventListener('keydown', (e) => {
+            if (nameSearchModal.classList.contains('active')) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeNameSearchModal();
+                }
+                return;
+            }
+
+            if (qrModal.classList.contains('active')) {
+                if (e.key === 'Escape' || e.key === 'Enter') {
+                    e.preventDefault();
+                    closeQrModal();
+                }
+                return;
+            }
+
+            if (deleteModal.classList.contains('active')) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeDeleteConfirmModal();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    confirmDeleteAction();
+                }
+            }
+        });
+
+        // =========================================================================
+        // SYNC GDRIVE (1 TOMBOL DENGAN ICON REFRESH DI KIRI) & FILTER
+        // =========================================================================
+        document.getElementById('btn-sync-gdrive').addEventListener('click', async () => {
+            const btn = document.getElementById('btn-sync-gdrive');
+            const label = document.getElementById('sync-btn-label');
+            btn.classList.add('spinning');
+            label.textContent = 'MENYINKRONKAN...';
+            btn.disabled = true;
+            try {
+                await fetchOperatorData();
+                const res = await fetch('/api/history/sync-gdrive', { method: 'POST' });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    label.textContent = `SYNC OK (${data.totalFolders})`;
+                } else {
+                    alert(data.message || 'Gagal sinkronisasi.');
+                    label.textContent = 'SYNC GDRIVE';
+                }
+            } catch (err) {
+                alert('Error sync: ' + err.message);
+                label.textContent = 'SYNC GDRIVE';
+            } finally {
+                btn.classList.remove('spinning');
+                btn.disabled = false;
+                setTimeout(() => { label.textContent = 'SYNC GDRIVE'; }, 2000);
+            }
+        });
+
+        document.querySelectorAll('.pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeFilter = btn.dataset.filter;
+                renderHistoryList();
+            });
+        });
+
+        document.getElementById('search-session').addEventListener('input', renderHistoryList);
+    </script>
+</body>
+
+</html>

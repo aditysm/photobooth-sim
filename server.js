@@ -27,12 +27,54 @@ const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzGbqVnAZreFC6F
 const CAPTURE_DIR = path.join(__dirname, 'captures');
 const DSLR_RAW_DIR = path.join(__dirname, 'dslr_raw');
 const TEMPLATE_PATH = path.join(__dirname, 'frame_template.png');
+const COUPONS_FILE = path.join(__dirname, 'coupons.json');
+const HISTORY_FILE = path.join(__dirname, 'session-history.json');
 
 if (!fs.existsSync(CAPTURE_DIR)) fs.mkdirSync(CAPTURE_DIR);
 if (!fs.existsSync(DSLR_RAW_DIR)) fs.mkdirSync(DSLR_RAW_DIR);
 
 app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+// =========================================================================
+// PENYIMPANAN KUPON VALID & HISTORY / WAITING LIST (LAPTOP 1 <-> LAPTOP 2)
+// =========================================================================
+function readJsonFile(filePath, fallback) {
+  try {
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (err) {
+    console.error(`Gagal membaca ${path.basename(filePath)}:`, err.message);
+  }
+  return fallback;
+}
+
+function writeJsonFile(filePath, data) {
+  try {
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+  } catch (err) {
+    console.error(`Gagal menyimpan ${path.basename(filePath)}:`, err.message);
+  }
+}
+
+let validCoupons = readJsonFile(COUPONS_FILE, [
+  { kupon: 'PB-001', nama: 'Kelompok 1 - Dijkstra', used: false },
+  { kupon: 'PB-002', nama: 'Kelompok 2 - Turing', used: false },
+  { kupon: 'PB-003', nama: 'Kelompok 3 - Lovelace', used: false }
+]);
+
+let sessionHistory = readJsonFile(HISTORY_FILE, []);
+
+function broadcastOperatorState() {
+  writeJsonFile(COUPONS_FILE, validCoupons);
+  writeJsonFile(HISTORY_FILE, sessionHistory);
+  io.emit('OPERATOR_STATE_UPDATED', {
+    coupons: validCoupons,
+    history: sessionHistory
+  });
+}
 
 let activeSession = {
   kupon: 'SESI',
@@ -44,18 +86,23 @@ let activeSession = {
 let pendingPoseIndex = null;
 let isCapturing = false;
 
-// Deteksi otomatis seluruh IPv4 aktif di laptop (Hotspot / Wi-Fi)
-function getLocalIPv4List() {
+function getLabeledNetworkList() {
   const interfaces = os.networkInterfaces();
-  const ips = [];
+  const list = [];
   for (const name of Object.keys(interfaces)) {
     for (const iface of interfaces[name]) {
       if (iface.family === 'IPv4' && !iface.internal) {
-        ips.push(iface.address);
+        let label = name;
+        if (iface.address.startsWith('192.168.137.')) {
+          label = 'HOTSPOT LAPTOP (Gunakan jika perangkat connect ke Hotspot Windows)';
+        } else {
+          label = `WI-FI / ROUTER (${name} - Gunakan jika 1 jaringan Wi-Fi)`;
+        }
+        list.push({ label, address: iface.address });
       }
     }
   }
-  return ips;
+  return list;
 }
 
 function escapeXml(str) {
@@ -88,10 +135,273 @@ function createSessionFolder(kupon, nama) {
 }
 
 // =========================================================================
-// ENDPOINT STATUS & VALIDASI PRODUKSI (DIPANGGIL OTOMATIS OLEH KIOSK.HTML)
+// API MANAJEMEN KUPON, WAITING LIST & ARSIP GDRIVE (UNTUK LAPTOP 2 OPERATOR)
+// =========================================================================
+app.get('/api/operator-data', (req, res) => {
+  res.json({
+    coupons: validCoupons,
+    history: sessionHistory
+  });
+});
+
+app.post('/api/validate-coupon', (req, res) => {
+  const code = String(req.body.kupon || '').trim().toUpperCase();
+  if (!code) {
+    return res.json({ valid: false, message: 'Ketik kode kupon terlebih dahulu.' });
+  }
+
+  if (code === 'ADMIN' || code === 'PANITIA') {
+    return res.json({
+      valid: true,
+      kupon: code,
+      nama: 'Panitia Makrab',
+      used: false,
+      message: 'Akses Panitia tersedia.'
+    });
+  }
+
+  const found = validCoupons.find(c => c.kupon === code);
+  if (!found) {
+    return res.json({
+      valid: false,
+      message: `Kode "${code}" tidak ditemukan di coupons.json.`
+    });
+  }
+
+  const doneSession = sessionHistory.find(h => h.kupon === code && h.status === 'DONE');
+  const inProgressSession = sessionHistory.find(
+    h => h.kupon === code && (h.status === 'WAITING' || h.status === 'ACTIVE')
+  );
+
+  // Status TERPAKAI hanya jika QR Code sudah selesai disimpan & ditampilkan
+  if (found.used) {
+    return res.json({
+      valid: false,
+      used: true,
+      kupon: found.kupon,
+      nama: found.nama || 'Peserta',
+      folderUrl: doneSession ? doneSession.folderUrl : null,
+      message: 'Kupon sudah terpakai (QR selesai).'
+    });
+  }
+
+  // Status SEDANG DIPAKAI jika sudah berada di Waiting List atau sedang sesi foto
+  if (inProgressSession) {
+    return res.json({
+      valid: false,
+      inProgress: true,
+      kupon: found.kupon,
+      nama: found.nama || 'Peserta',
+      message: 'Kupon sedang dipakai di antrean.'
+    });
+  }
+
+  return res.json({
+    valid: true,
+    used: false,
+    kupon: found.kupon,
+    nama: found.nama || 'Peserta',
+    message: 'Kupon valid & tersedia.'
+  });
+});
+
+app.post('/api/coupons/import', (req, res) => {
+  const { items, replaceAll } = req.body;
+  if (!Array.isArray(items)) {
+    return res.status(400).json({ status: 'error', message: 'Data kupon tidak valid.' });
+  }
+
+  if (replaceAll) {
+    validCoupons = [];
+  }
+
+  items.forEach(raw => {
+    const kupon = String(raw.kupon || '').trim().toUpperCase();
+    const nama = String(raw.nama || '').trim();
+    if (!kupon) return;
+
+    const existing = validCoupons.find(c => c.kupon === kupon);
+    if (existing) {
+      if (nama) existing.nama = nama;
+    } else {
+      validCoupons.push({ kupon, nama: nama || 'Peserta', used: Boolean(raw.used) });
+    }
+  });
+
+  broadcastOperatorState();
+  res.json({ status: 'success', count: validCoupons.length });
+});
+
+app.post('/api/coupons/reset-usage', (req, res) => {
+  const kupon = String(req.body.kupon || '').trim().toUpperCase();
+  const target = validCoupons.find(c => c.kupon === kupon);
+  if (target) {
+    target.used = false;
+    broadcastOperatorState();
+  }
+  res.json({ status: 'success' });
+});
+
+app.post('/api/waiting-list/add', (req, res) => {
+  const kupon = String(req.body.kupon || '').trim().toUpperCase();
+  if (!kupon) {
+    return res.status(400).json({ status: 'error', message: 'Kode kupon wajib diisi.' });
+  }
+
+  let nama = 'Panitia Makrab';
+
+  if (kupon !== 'ADMIN' && kupon !== 'PANITIA') {
+    const couponRecord = validCoupons.find(c => c.kupon === kupon);
+    if (!couponRecord) {
+      return res.status(404).json({ status: 'error', message: `Kupon ${kupon} tidak terdaftar.` });
+    }
+    if (couponRecord.used) {
+      return res.status(400).json({ status: 'error', message: `Kupon ${kupon} sudah terpakai.` });
+    }
+    nama = couponRecord.nama || 'Peserta';
+  }
+
+  const alreadyWaiting = sessionHistory.find(
+    h => h.kupon === kupon && (h.status === 'WAITING' || h.status === 'ACTIVE')
+  );
+  if (alreadyWaiting) {
+    return res.status(400).json({
+      status: 'error',
+      message: `Kupon ${kupon} sudah berstatus SEDANG DIPAKAI di antrean.`
+    });
+  }
+
+  const newEntry = {
+    id: 'SES-' + Date.now(),
+    kupon,
+    nama,
+    status: 'WAITING',
+    folderUrl: null,
+    createdAt: new Date().toISOString(),
+    completedAt: null
+  };
+
+  // Tambahkan ke belakang urutan waiting list (FIFO) agar tidak saling mendahului
+  sessionHistory.push(newEntry);
+  broadcastOperatorState();
+  res.json({ status: 'success', entry: newEntry });
+});
+
+app.delete('/api/waiting-list/:id', (req, res) => {
+  const target = sessionHistory.find(item => item.id === req.params.id);
+  const wasActive = target && target.status === 'ACTIVE';
+
+  sessionHistory = sessionHistory.filter(item => item.id !== req.params.id);
+  broadcastOperatorState();
+
+  if (wasActive) {
+    io.emit('KIOSK_LOAD_WAITING_SESSION', { kupon: '', nama: '' });
+  }
+
+  res.json({ status: 'success' });
+});
+
+app.post('/api/waiting-list/dispatch/:id', (req, res) => {
+  const target = sessionHistory.find(item => item.id === req.params.id);
+  if (!target) {
+    return res.status(404).json({ status: 'error', message: 'Data antrean tidak ditemukan.' });
+  }
+
+  // Jika ada sesi lain yang sebelumnya ACTIVE namun belum selesai, kembalikan ke WAITING
+  sessionHistory.forEach(item => {
+    if (item.status === 'ACTIVE' && item.id !== target.id) {
+      item.status = 'WAITING';
+    }
+  });
+
+  if (target.status !== 'DONE') {
+    target.status = 'ACTIVE';
+  }
+
+  broadcastOperatorState();
+
+  io.emit('KIOSK_LOAD_WAITING_SESSION', {
+    kupon: target.kupon,
+    nama: target.nama
+  });
+
+  res.json({ status: 'success', target });
+});
+
+// Dipanggil saat sesi di tablet selesai & siap lanjut ke antrean berikutnya tanpa mendahului
+app.post('/api/waiting-list/next', (req, res) => {
+  // Prioritaskan sesi yang masih berstatus ACTIVE (misal baru saja di-refresh/terhenti di tengah jalan)
+  let nextItem = sessionHistory.find(item => item.status === 'ACTIVE');
+
+  // Jika tidak ada yang ACTIVE, ambil antrean WAITING paling awal sesuai urutan masuk
+  if (!nextItem) {
+    nextItem = sessionHistory.find(item => item.status === 'WAITING');
+  }
+
+  if (nextItem) {
+    nextItem.status = 'ACTIVE';
+    broadcastOperatorState();
+    io.emit('KIOSK_LOAD_WAITING_SESSION', {
+      kupon: nextItem.kupon,
+      nama: nextItem.nama
+    });
+    return res.json({ status: 'success', next: nextItem });
+  }
+
+  io.emit('KIOSK_LOAD_WAITING_SESSION', { kupon: '', nama: '' });
+  return res.json({ status: 'empty', next: null });
+});
+
+app.post('/api/history/sync-gdrive', async (req, res) => {
+  try {
+    const response = await axios.get(`${GAS_WEB_APP_URL}?action=list`, { timeout: 15000 });
+    const data = response.data;
+
+    if (!data || data.status !== 'success' || !Array.isArray(data.folders)) {
+      return res.status(500).json({ status: 'error', message: 'Gagal membaca daftar folder Google Drive.' });
+    }
+
+    let addedCount = 0;
+    data.folders.forEach(folder => {
+      const exists = sessionHistory.find(
+        h => h.folderUrl === folder.folderUrl || (h.kupon === folder.kupon && h.status === 'DONE')
+      );
+
+      if (!exists) {
+        sessionHistory.push({
+          id: 'GDRV-' + folder.folderId,
+          kupon: folder.kupon,
+          nama: folder.nama,
+          status: 'DONE',
+          folderUrl: folder.folderUrl,
+          createdAt: folder.createdAt,
+          completedAt: folder.createdAt
+        });
+        addedCount++;
+      } else if (!exists.folderUrl) {
+        exists.folderUrl = folder.folderUrl;
+        exists.status = 'DONE';
+      }
+
+      const couponObj = validCoupons.find(c => c.kupon === folder.kupon);
+      if (couponObj) {
+        couponObj.used = true;
+      }
+    });
+
+    broadcastOperatorState();
+    res.json({ status: 'success', synced: addedCount, totalFolders: data.folders.length });
+  } catch (err) {
+    console.error('Gagal sync Google Drive:', err.message);
+    res.status(500).json({ status: 'error', message: 'Gagal terhubung ke Google Drive: ' + err.message });
+  }
+});
+
+// =========================================================================
+// ENDPOINT STATUS & VALIDASI PRODUKSI
 // =========================================================================
 app.get('/api/system-status', async (req, res) => {
-  const serverIps = getLocalIPv4List();
+  const serverIps = getLabeledNetworkList().map(n => n.address);
   const clientHost = (req.headers.host || '').split(':')[0];
   const isIpValid = clientHost === 'localhost' || clientHost === '127.0.0.1' || serverIps.includes(clientHost);
 
@@ -105,7 +415,6 @@ app.get('/api/system-status', async (req, res) => {
     });
   }
 
-  // Jika IS_PRODUCTION = true, cek digiCamControl & Live View Canon 3000D
   try {
     await axios.get(`${DCC_CMD_URL}/liveview.jpg`, {
       responseType: 'arraybuffer',
@@ -219,6 +528,9 @@ async function postToGAS(payloadObj) {
   return postRes.data;
 }
 
+// =========================================================================
+// PENYUSUN PHOTO STRIP & GIF
+// =========================================================================
 async function buildPhotoStrip(photoBuffers) {
   const stripWidth = 1200;
   const stripHeight = 3000;
@@ -233,7 +545,10 @@ async function buildPhotoStrip(photoBuffers) {
 
   const resizedPoses = await Promise.all(
     [photoBuffers[0], photoBuffers[1], photoBuffers[2]].map(buf =>
-      sharp(buf).resize(slotW, slotH, { fit: 'cover' }).toBuffer()
+      sharp(buf)
+        .toColorspace('srgb')
+        .resize(slotW, slotH, { fit: 'cover' })
+        .toBuffer()
     )
   );
 
@@ -251,21 +566,28 @@ async function buildPhotoStrip(photoBuffers) {
     layers.push({ input: templateBuffer, left: 0, top: 0 });
   } else {
     const safeKupon = escapeXml(activeSession.kupon || 'SESI');
-    const safeNama = escapeXml(activeSession.nama || 'Peserta');
+    const safeNama = escapeXml(activeSession.nama || 'PESERTA');
 
-    const fallbackFooterSvg = Buffer.from(`
+    const themedOverlaySvg = Buffer.from(`
       <svg width="${stripWidth}" height="${stripHeight}">
-        <rect width="100%" height="100%" fill="none"/>
-        <text x="50%" y="2770" font-family="sans-serif" font-size="54" font-weight="bold" fill="#0f172a" text-anchor="middle">
-          PHOTOBOOTH EVENT 2026
+        <rect x="76" y="76" width="1048" height="788" fill="none" stroke="#ffe52e" stroke-width="5"/>
+        <rect x="76" y="936" width="1048" height="788" fill="none" stroke="#ff1e8e" stroke-width="5"/>
+        <rect x="76" y="1796" width="1048" height="788" fill="none" stroke="#00e5ff" stroke-width="5"/>
+
+        <rect x="80" y="2650" width="346" height="8" fill="#ffe52e"/>
+        <rect x="426" y="2650" width="348" height="8" fill="#ff1e8e"/>
+        <rect x="774" y="2650" width="346" height="8" fill="#00e5ff"/>
+
+        <text x="50%" y="2765" font-family="monospace, sans-serif" font-size="60" font-weight="bold" letter-spacing="6" fill="#ffe52e" text-anchor="middle">
+          MAKRAB HMIF 2026
         </text>
-        <text x="50%" y="2850" font-family="sans-serif" font-size="36" fill="#64748b" text-anchor="middle">
-          ${safeKupon} • ${safeNama}
+        <text x="50%" y="2845" font-family="sans-serif" font-size="36" font-weight="bold" letter-spacing="4" fill="#00e5ff" text-anchor="middle">
+          ${safeKupon} // ${safeNama}
         </text>
       </svg>
     `);
 
-    layers.push({ input: fallbackFooterSvg, left: 0, top: 0 });
+    layers.push({ input: themedOverlaySvg, left: 0, top: 0 });
   }
 
   return await sharp({
@@ -273,32 +595,42 @@ async function buildPhotoStrip(photoBuffers) {
       width: stripWidth,
       height: stripHeight,
       channels: 3,
-      background: { r: 255, g: 255, b: 255 }
+      background: fs.existsSync(TEMPLATE_PATH)
+        ? { r: 255, g: 255, b: 255 }
+        : { r: 9, g: 6, b: 17 }
     }
   })
     .composite(layers)
-    .jpeg({ quality: 88 })
+    .jpeg({ quality: 90 })
     .toBuffer();
 }
 
 async function buildBoomerangGif(photoBuffers) {
-  const gifWidth = 640;
-  const gifHeight = 480;
+  const gifWidth = 720;
+  const gifHeight = 540;
 
   const rgbaFrames = await Promise.all(
-    [photoBuffers[0], photoBuffers[1], photoBuffers[2]].map(buf =>
-      sharp(buf)
-        .resize(gifWidth, gifHeight, { fit: 'cover' })
-        .ensureAlpha()
+    [photoBuffers[0], photoBuffers[1], photoBuffers[2]].map(async (buf) => {
+      const { data } = await sharp(buf)
+        .rotate()
+        .toColorspace('srgb')
+        .resize(gifWidth, gifHeight, {
+          fit: 'cover',
+          kernel: sharp.kernel.lanczos3
+        })
+        .removeAlpha()
+        .ensureAlpha(1)
         .raw()
-        .toBuffer()
-    )
+        .toBuffer({ resolveWithObject: true });
+      return new Uint8ClampedArray(data);
+    })
   );
 
-  const encoder = new GIFEncoder(gifWidth, gifHeight, 'neuquant', true);
+  // Gunakan NeuQuant dengan sampling rate 1 (kualitas warna paling halus, minim grain)
+  const encoder = new GIFEncoder(gifWidth, gifHeight, 'neuquant', false);
   encoder.setDelay(450);
   encoder.setRepeat(0);
-  encoder.setQuality(12);
+  encoder.setQuality(1);
 
   encoder.start();
   encoder.addFrame(rgbaFrames[0]);
@@ -310,31 +642,49 @@ async function buildBoomerangGif(photoBuffers) {
   return encoder.out.getData();
 }
 
+// =========================================================================
+// SOCKET.IO REALTIME (KIOSK <-> LAPTOP 1 <-> LAPTOP 2)
+// =========================================================================
 io.on('connection', (socket) => {
-  // Signaling WebRTC (Digunakan saat IS_PRODUCTION = false)
   socket.on('KIOSK_READY_FOR_STREAM', () => socket.broadcast.emit('KIOSK_READY_FOR_STREAM'));
   socket.on('WEBRTC_OFFER', (offer) => socket.broadcast.emit('WEBRTC_OFFER', offer));
   socket.on('WEBRTC_ANSWER', (answer) => socket.broadcast.emit('WEBRTC_ANSWER', answer));
   socket.on('WEBRTC_ICE', (candidate) => socket.broadcast.emit('WEBRTC_ICE', candidate));
 
-  // Inisiasi Sesi
   socket.on('INIT_DUMMY_SESSION', ({ kupon, nama }) => {
-    const sessionDir = createSessionFolder(kupon, nama);
-    activeSession = { kupon, nama, sessionDir, photos: [] };
+    const cleanKupon = String(kupon || 'SESI').trim().toUpperCase();
+    const cleanNama = String(nama || 'Peserta').trim();
+    const sessionDir = createSessionFolder(cleanKupon, cleanNama);
+    activeSession = { kupon: cleanKupon, nama: cleanNama, sessionDir, photos: [] };
     pendingPoseIndex = null;
     isCapturing = false;
+
+    const inList = sessionHistory.find(h => h.kupon === cleanKupon && h.status !== 'DONE');
+    if (inList) {
+      inList.status = 'ACTIVE';
+      inList.nama = cleanNama;
+    } else {
+      sessionHistory.push({
+        id: 'SES-' + Date.now(),
+        kupon: cleanKupon,
+        nama: cleanNama,
+        status: 'ACTIVE',
+        folderUrl: null,
+        createdAt: new Date().toISOString(),
+        completedAt: null
+      });
+    }
+    broadcastOperatorState();
+
     console.log(`Sesi baru dimulai [${IS_PRODUCTION ? 'DSLR PRO' : 'DEV WEBCAM'}] -> ${sessionDir}`);
   });
 
-  // Pemicu Jepret (Otomatis bercabang sesuai IS_PRODUCTION)
   socket.on('TRIGGER_SHUTTER', async (poseIndex) => {
     if (!IS_PRODUCTION) {
-      // Mode Development: Perintahkan camera.html menangkap gambar webcam
       io.emit('CAPTURE_NOW', poseIndex);
       return;
     }
 
-    // Mode Production: Perintahkan Canon EOS 3000D menjepret via digiCamControl
     pendingPoseIndex = poseIndex;
     isCapturing = true;
 
@@ -349,7 +699,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Penerima Foto dari camera.html (Digunakan saat IS_PRODUCTION = false)
   socket.on('PHOTO_CAPTURED', ({ poseIndex, base64Image }) => {
     if (IS_PRODUCTION) return;
 
@@ -368,11 +717,10 @@ io.on('connection', (socket) => {
     io.emit('PREVIEW_READY', { poseIndex, base64Image });
   });
 
-  // Penyusunan Strip, GIF & Upload ke Google Drive
   socket.on('FINALIZE_AND_UPLOAD', async () => {
     try {
       isCapturing = false;
-      io.emit('UPLOAD_STATUS', 'Menyusun frame foto & GIF di server lokal...');
+      io.emit('UPLOAD_STATUS', 'Foto sedang diproses...');
 
       const [stripBuffer, gifBuffer] = await Promise.all([
         buildPhotoStrip(activeSession.photos),
@@ -386,14 +734,14 @@ io.on('connection', (socket) => {
       fs.writeFileSync(path.join(activeSession.sessionDir, '00_PhotoStrip_Final.jpg'), stripBuffer);
       fs.writeFileSync(path.join(activeSession.sessionDir, '01_Animation.gif'), gifBuffer);
 
-      io.emit('UPLOAD_STATUS', 'Mengompres & mengunggah ke Google Drive...');
+      io.emit('UPLOAD_STATUS', 'Foto sedang diproses...');
 
       const validPhotos = [activeSession.photos[0], activeSession.photos[1], activeSession.photos[2]];
       const compressedPoses = await Promise.all(
         validPhotos.map((buf, idx) =>
           sharp(buf)
             .resize(960, 720, { fit: 'inside' })
-            .jpeg({ quality: 75 })
+            .jpeg({ quality: 78 })
             .toBuffer()
             .then(smallBuf => ({
               fileName: `Pose_${idx + 1}.jpg`,
@@ -405,7 +753,7 @@ io.on('connection', (socket) => {
 
       const compressedStrip = await sharp(stripBuffer)
         .resize(800, 2000, { fit: 'inside' })
-        .jpeg({ quality: 82 })
+        .jpeg({ quality: 84 })
         .toBuffer();
 
       const filesPayload = [
@@ -432,6 +780,33 @@ io.on('connection', (socket) => {
       });
 
       if (result && result.status === 'success') {
+        // BARU BERUBAH MENJADI "TERPAKAI" (used = true) SETELAH QR BERHASIL DIBUAT & DISIMPAN
+        const couponObj = validCoupons.find(c => c.kupon === activeSession.kupon);
+        if (couponObj) {
+          couponObj.used = true;
+        }
+
+        const histObj = sessionHistory.find(
+          h => h.kupon === activeSession.kupon && h.status !== 'DONE'
+        );
+        if (histObj) {
+          histObj.status = 'DONE';
+          histObj.folderUrl = result.folderUrl;
+          histObj.completedAt = new Date().toISOString();
+        } else {
+          sessionHistory.unshift({
+            id: 'SES-' + Date.now(),
+            kupon: activeSession.kupon,
+            nama: activeSession.nama,
+            status: 'DONE',
+            folderUrl: result.folderUrl,
+            createdAt: new Date().toISOString(),
+            completedAt: new Date().toISOString()
+          });
+        }
+
+        broadcastOperatorState();
+
         console.log('Berhasil upload ke GDrive:', result.folderUrl);
         io.emit('SESSION_COMPLETED', {
           folderUrl: result.folderUrl,
@@ -457,15 +832,20 @@ process.on('unhandledRejection', (err) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  const ips = getLocalIPv4List();
+  const networks = getLabeledNetworkList();
   console.log(`\n=======================================================`);
   console.log(`MODE AKTIF : ${IS_PRODUCTION ? 'PRODUCTION (Canon EOS 3000D)' : 'DEVELOPMENT (Webcam Laptop)'}`);
-  console.log(`Server     : http://localhost:${PORT}`);
+  console.log(`-------------------------------------------------------`);
+  console.log(`[DI LAPTOP SERVER INI]`);
   if (!IS_PRODUCTION) {
-    console.log(`1. Buka Kamera Laptop : http://localhost:${PORT}/camera.html`);
+    console.log(`• Kamera Laptop   : http://localhost:${PORT}/camera.html`);
   }
-  ips.forEach(ip => {
-    console.log(`-> Buka Kiosk Tablet  : http://${ip}:${PORT}/kiosk.html`);
+  console.log(`• QR Launcher     : http://localhost:${PORT}/qr-generator.html`);
+
+  networks.forEach(net => {
+    console.log(`\n[PERANGKAT LAIN VIA ${net.label}]`);
+    console.log(`• Tablet Kiosk    : http://${net.address}:${PORT}/kiosk.html`);
+    console.log(`• Laptop 2 (Op)   : http://${net.address}:${PORT}/operator.html`);
   });
   console.log(`=======================================================\n`);
 });

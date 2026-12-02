@@ -1,0 +1,47 @@
+[
+  {
+    "id": "GDRV-1iFxzzvlY3M7uuTUFgIcEaKEDj-Byn3Mp",
+    "kupon": "PB-001",
+    "nama": "JIPA",
+    "status": "DONE",
+    "folderUrl": "https://drive.google.com/drive/folders/1iFxzzvlY3M7uuTUFgIcEaKEDj-Byn3Mp",
+    "createdAt": "2026-12-02T02:50:20.791Z",
+    "completedAt": "2026-12-02T02:50:20.791Z"
+  },
+  {
+    "id": "GDRV-1TcQp0ptwRWStFL4KQdJoBxL5i0q-pAy-",
+    "kupon": "03",
+    "nama": "PESERTA",
+    "status": "DONE",
+    "folderUrl": "https://drive.google.com/drive/folders/1TcQp0ptwRWStFL4KQdJoBxL5i0q-pAy-",
+    "createdAt": "2026-12-02T02:39:46.144Z",
+    "completedAt": "2026-12-02T02:39:46.144Z"
+  },
+  {
+    "id": "GDRV-1ONBMqcjvoJQLRho4x1pQ7u629Pe2qFwv",
+    "kupon": "BUDI",
+    "nama": "PESERTA",
+    "status": "DONE",
+    "folderUrl": "https://drive.google.com/drive/folders/1ONBMqcjvoJQLRho4x1pQ7u629Pe2qFwv",
+    "createdAt": "2026-12-02T02:35:57.418Z",
+    "completedAt": "2026-12-02T02:35:57.418Z"
+  },
+  {
+    "id": "GDRV-1B1StqSY1ee2dvkHPhYaM_1pD9AWOU9FS",
+    "kupon": "PB-056",
+    "nama": "Adit",
+    "status": "DONE",
+    "folderUrl": "https://drive.google.com/drive/folders/1B1StqSY1ee2dvkHPhYaM_1pD9AWOU9FS",
+    "createdAt": "2026-12-01T03:03:02.818Z",
+    "completedAt": "2026-12-01T03:03:02.818Z"
+  },
+  {
+    "id": "SES-1796186973923",
+    "kupon": "PB-7K4M",
+    "nama": "Peserta",
+    "status": "DONE",
+    "folderUrl": "https://drive.google.com/drive/folders/1a1BrwVzduxUQRsxmiFySZtZys2HeU_9j",
+    "createdAt": "2026-12-02T04:49:33.923Z",
+    "completedAt": "2026-12-02T04:55:06.238Z"
+  }
+]
